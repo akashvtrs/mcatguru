@@ -1,0 +1,90 @@
+{
+  "project_info": {
+    "project_number": "809614908079",
+    "project_id": "homemadeculture-c9537",
+    "storage_bucket": "homemadeculture-c9537.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:809614908079:android:505e0f5918a4c1cc47525a",
+        "android_client_info": {
+          "package_name": "com.example.homemadeculture"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "809614908079-nbit0l2asaegc610lpl9uuqqv1n65tqv.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.homemadeculture",
+            "certificate_hash": "8542070d6061c5cd521d5f13406a4e0cb6cbd101"
+          }
+        },
+        {
+          "client_id": "809614908079-3hs2rfhaj7tpk02e1si34huom6c6jfq9.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCiK1N7ce68CeuwCeuIP0EU7JTik4yxP8c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "809614908079-3hs2rfhaj7tpk02e1si34huom6c6jfq9.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "809614908079-7nd0k8k817aegmmp6nbsc3qvbrjljipo.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.homemadeculture"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:809614908079:android:376540f8fc30197647525a",
+        "android_client_info": {
+          "package_name": "com.example.mcatguru"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "809614908079-3hs2rfhaj7tpk02e1si34huom6c6jfq9.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCiK1N7ce68CeuwCeuIP0EU7JTik4yxP8c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "809614908079-3hs2rfhaj7tpk02e1si34huom6c6jfq9.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "809614908079-7nd0k8k817aegmmp6nbsc3qvbrjljipo.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.homemadeculture"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
