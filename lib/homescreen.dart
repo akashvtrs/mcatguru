@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:mcatguru/quizscreen.dart';
+import 'dart:math';
 
 // Import your QuizScreen here
 // import 'quiz_screen.dart';
@@ -24,12 +25,53 @@ class _HomeScreenState extends State<HomeScreen> {
   Map<String, int> sectionQuestionCounts = {};
   Map<String, Map<String, dynamic>?> userProgress = {};
   bool isLoading = true;
+   
+  Map<String, dynamic>? randomQuestion;
+  bool showAnswer = false;
+  bool isLoadingQuestion = true;
 
   @override
   void initState() {
     super.initState();
     _loadAvailableSections();
     _loadUserProgress();
+    _loadRandomQuestion();
+  }
+
+  Future<void> _loadRandomQuestion() async {
+    try {
+      setState(() {
+        isLoadingQuestion = true;
+        showAnswer = false;
+      });
+
+      // Get all questions from Firestore
+      final querySnapshot = await _firestore
+          .collection('quiz_questions')
+          .get();
+
+      if (querySnapshot.docs.isNotEmpty) {
+        // Select a random question
+        final random = Random();
+        final randomDoc = querySnapshot.docs[random.nextInt(querySnapshot.docs.length)];
+        
+        setState(() {
+          randomQuestion = randomDoc.data();
+          isLoadingQuestion = false;
+        });
+      } else {
+        setState(() {
+          randomQuestion = null;
+          isLoadingQuestion = false;
+        });
+      }
+    } catch (e) {
+      print('Error loading random question: $e');
+      setState(() {
+        randomQuestion = null;
+        isLoadingQuestion = false;
+      });
+    }
   }
 
   Future<void> _loadAvailableSections() async {
@@ -117,6 +159,16 @@ class _HomeScreenState extends State<HomeScreen> {
         SnackBar(content: Text('Error signing out: $e')),
       );
     }
+  }
+
+  void _toggleAnswer() {
+    setState(() {
+      showAnswer = !showAnswer;
+    });
+  }
+
+  void _getNewQuestion() {
+    _loadRandomQuestion();
   }
 
   @override
@@ -208,12 +260,271 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _buildRandomQuestionCard() {
+    return Container(
+      margin: EdgeInsets.only(bottom: 24),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        elevation: 3,
+        shadowColor: Colors.black.withOpacity(0.1),
+        child: Container(
+          padding: EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Color(0xFF3B82F6).withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      Icons.lightbulb_outline,
+                      color: Color(0xFF3B82F6),
+                      size: 20,
+                    ),
+                  ),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Learn Something New',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF1F2937),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: _getNewQuestion,
+                    icon: Icon(
+                      Icons.refresh,
+                      color: Color(0xFF6B7280),
+                      size: 20,
+                    ),
+                  ),
+                ],
+              ),
+              
+              SizedBox(height: 16),
+              
+              if (isLoadingQuestion)
+                Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(20),
+                    child: CircularProgressIndicator(
+                      color: Color(0xFF3B82F6),
+                      strokeWidth: 2,
+                    ),
+                  ),
+                )
+              else if (randomQuestion != null) ...[
+                // Question section
+                Container(
+                  padding: EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Color(0xFFE2E8F0)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.help_outline,
+                            color: Color(0xFF3B82F6),
+                            size: 18,
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            'Question',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF3B82F6),
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 8),
+                      Text(
+                        randomQuestion!['question'] ?? 'No question available',
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: Color(0xFF1F2937),
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                
+                SizedBox(height: 12),
+                
+                // Show/Hide Answer Button
+                Center(
+                  child: ElevatedButton.icon(
+                    onPressed: _toggleAnswer,
+                    icon: Icon(
+                      showAnswer ? Icons.visibility_off : Icons.visibility,
+                      size: 18,
+                    ),
+                    label: Text(showAnswer ? 'Hide Answer' : 'Show Answer'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Color(0xFF3B82F6),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                  ),
+                ),
+                
+                // Answer section (conditionally shown)
+                if (showAnswer) ...[
+                  SizedBox(height: 12),
+                  Container(
+                    padding: EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Color(0xFFF0FDF4),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Color(0xFFBBF7D0)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.check_circle_outline,
+                              color: Color(0xFF10B981),
+                              size: 18,
+                            ),
+                            SizedBox(width: 8),
+                            Text(
+                              'Correct Answer',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF10B981),
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 8),
+                        Text(
+                          randomQuestion!['correctAnswer'] ?? 'No answer available',
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: Color(0xFF065F46),
+                            fontWeight: FontWeight.w500,
+                            height: 1.4,
+                          ),
+                        ),
+                        if (randomQuestion!['explanation'] != null && 
+                            randomQuestion!['explanation'].toString().isNotEmpty) ...[
+                          SizedBox(height: 12),
+                          Container(
+                            padding: EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Color(0xFFECFDF5),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Explanation:',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF047857),
+                                  ),
+                                ),
+                                SizedBox(height: 4),
+                                Text(
+                                  randomQuestion!['explanation'],
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: Color(0xFF047857),
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+                
+                // Section info
+                if (randomQuestion!['sectionId'] != null) ...[
+                  SizedBox(height: 8),
+                  Center(
+                    child: Container(
+                      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Color(0xFFF97316).withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        'From: ${randomQuestion!['sectionId'].toString().toUpperCase()}',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: Color(0xFFF97316),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ]
+              else
+                Container(
+                  padding: EdgeInsets.all(20),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.quiz_outlined,
+                        size: 40,
+                        color: Color(0xFF6B7280),
+                      ),
+                      SizedBox(height: 12),
+                      Text(
+                        'No questions available yet',
+                        style: TextStyle(
+                          color: Color(0xFF6B7280),
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildHomeContent() {
     return RefreshIndicator(
       color: Color(0xFFF97316),
       onRefresh: () async {
         await _loadAvailableSections();
         await _loadUserProgress();
+        await _loadRandomQuestion();
       },
       child: SingleChildScrollView(
         physics: AlwaysScrollableScrollPhysics(),
@@ -291,7 +602,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               
-              SizedBox(height: 32),
+              SizedBox(height: 24),
+              
+              // Random Question Card
+              _buildRandomQuestionCard(),
               
               // Stats section
               if (userProgress.isNotEmpty) ...[
@@ -546,686 +860,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-class StudySection {
-  final String id;
-  final String title;
-  final String subtitle;
-  final int avgScore;
-  final int quizzesCompleted;
-  final double change;
-  final bool isPositive;
-  final Icon icon;
-
-  StudySection({
-    required this.id,
-    required this.title,
-    required this.subtitle,
-    required this.avgScore,
-    required this.quizzesCompleted,
-    required this.change,
-    required this.isPositive,
-    required this.icon,
-  });
-}
-
-class StudyProgressScreen extends StatefulWidget {
-  @override
-  _StudyProgressScreenState createState() => _StudyProgressScreenState();
-}
-
-class _StudyProgressScreenState extends State<StudyProgressScreen> {
-  int _selectedIndex = 0;
-
-  final List<StudySection> studySections = [
-    StudySection(
-      id: 'bbfl',
-      title: 'BBFL',
-      subtitle: 'Biological & Biochemical Foundations of Living Systems',
-      avgScore: 89,
-      quizzesCompleted: 12,
-      change: 3.5,
-      isPositive: true,
-      icon: Icon(
-        Icons.book,
-        size: 24,
-        color: Color(0xFFF97316), // orange-500
-      ),
-    ),
-    StudySection(
-      id: 'cpbs',
-      title: 'CPBS',
-      subtitle: 'Chemical & Physical Foundations of Biological Systems',
-      avgScore: 91,
-      quizzesCompleted: 15,
-      change: 1.2,
-      isPositive: true,
-      icon:  Icon(
-        Icons.timer,
-        size: 24,
-        color: Color(0xFFF97316), // orange-500
-      ),
-    ),
-    StudySection(
-      id: 'cars',
-      title: 'CARS',
-      subtitle: 'Critical Analysis & Reasoning Skills',
-      avgScore: 95,
-      quizzesCompleted: 10,
-      change: 2.1,
-      isPositive: false,
-      icon:  Icon(
-        Icons.lightbulb_outline,
-        size: 24,
-        color: Color(0xFFF97316), // orange-500
-      ),
-    ),
-    StudySection(
-      id: 'psbb',
-      title: 'PSBB',
-      subtitle: 'Psychological, Social & Biological Foundations of Behavior',
-      avgScore: 85,
-      quizzesCompleted: 13,
-      change: 4.7,
-      isPositive: true,
-      icon:  Icon(
-        Icons.people_outline,
-        size: 24,
-        color: Color(0xFFF97316), // orange-500
-      ),
-    ),
-  ];
-
-  void _onItemTapped(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient( 
-            colors: [
-              Color(0xFFcf581d), 
-              Color(0xFFFF7A2B),  
-            ],
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [ 
-              _buildHeader(),
-              Expanded(
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Color(0xFFF9FAFB), 
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(0),
-                      topRight: Radius.circular(0),
-                    ),
-                  ),
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(16, 24, 16, 100),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildProgressSection(),
-                        SizedBox(height: 24),
-                        _buildSummaryCards(),
-                        SizedBox(height: 24),
-                        _buildStudySections(),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-      bottomNavigationBar: _buildBottomNavigation(),
-    );
-  }
- 
-  Widget _buildHeader() {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: Color(0xFFcf581d), width: 2), // orange-200
-                  image: DecorationImage(
-                    image: NetworkImage(
-                      'https://api.builder.io/api/v1/image/assets/TEMP/9533017ffa7da0d8530a530b2d81220e7fbbbf64?width=90',
-                    ),
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ),
-              SizedBox(width: 12),
-              Text(
-                'Hi Ryan',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: Color(0xFFdf7934), width: 2), // orange-200
-              image: DecorationImage(
-                image: NetworkImage(
-                  'https://api.builder.io/api/v1/image/assets/TEMP/46961593e4fb7eb04f533d551c53d718711ac819?width=92',
-                ),
-                fit: BoxFit.cover,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildProgressSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'YOUR PROGRESS',
-          style: TextStyle(
-            color: Color(0xFF1E3A8A), // blue-800
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        SizedBox(height: 16),
-        Container(
-          padding: EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(0),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 10,
-                offset: Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Current Score',
-                          style: TextStyle(
-                            color: Color(0xFF6B7280), // gray-500
-                            fontSize: 14,
-                          ),
-                        ),
-                        SizedBox(height: 4),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            Text(
-                              '90%',
-                              style: TextStyle(
-                                color: Color(0xFF1E3A8A), // blue-900
-                                fontSize: 30,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            SizedBox(width: 8),
-                               Icon(
-                                    Icons.trending_up ,
-                                  size: 12,
-                                  color : Color(0xFF10B981)  , // green-500 or red-500
-                                ),
-                            Text(
-                              '3.2%',
-                              style: TextStyle(
-                                color: Color(0xFF10B981), // green-500
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Questions Answered',
-                          style: TextStyle(
-                            color: Color(0xFF6B7280), // gray-500
-                            fontSize: 14,
-                          ),
-                        ),
-                        SizedBox(height: 4),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '450',
-                              style: TextStyle(
-                                color: Color(0xFF1E3A8A), // blue-900
-                                fontSize: 30,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Text(
-                              'out of 500',
-                              style: TextStyle(
-                                color: Color(0xFF9CA3AF), // gray-400
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 24),
-              Container(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () {},
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Color(0xFFFcf581d), // orange-600
-                    foregroundColor:  Colors.white, // orange-100
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'View Detailed Analytics',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      SizedBox(width: 8),
-                      Icon(Icons.chevron_right, size: 16),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSummaryCards() {
-    return Row(
-      children: [
-        Expanded(
-          child: Container(
-            padding: EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 10,
-                  offset: Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.check_circle_outline,
-                      size: 16,
-                      color: Colors.green, // gray-500
-                    ),
-                    SizedBox(width: 8),
-                    Text(
-                      'Quizzes Completed',
-                      style: TextStyle(
-                        color: Color(0xFF4B5563), // gray-600
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 8),
-                Text(
-                  '50',
-                  style: TextStyle(
-                    color: Color(0xFF1E3A8A), // blue-800
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        SizedBox(width: 16),
-        Expanded(
-          child: Container(
-            padding: EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 10,
-                  offset: Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.calendar_today,
-                      size: 16,
-                      color:Colors.blue, // gray-500
-                    ),
-                    SizedBox(width: 8),
-                    Text(
-                      'Last Quiz',
-                      style: TextStyle(
-                        color: Color(0xFF4B5563), // gray-600
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'BBFL',
-                  style: TextStyle(
-                    color: Color(0xFF1E3A8A), // blue-800
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                SizedBox(height: 4),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      '91%',
-                      style: TextStyle(
-                        color: Color(0xFFF97316), // orange-500
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      'Jun 5, 2:30 PM',
-                      style: TextStyle(
-                        color: Color(0xFF9CA3AF), // gray-400
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStudySections() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'STUDY SECTIONS',
-          style: TextStyle(
-            color: Color(0xFF1E3A8A), // blue-800
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        SizedBox(height: 16),
-        ListView.separated(
-          shrinkWrap: true,
-          physics: NeverScrollableScrollPhysics(),
-          itemCount: studySections.length,
-          separatorBuilder: (context, index) => SizedBox(height: 16),
-          itemBuilder: (context, index) {
-            final section = studySections[index];
-            return Container(
-              padding: EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 10,
-                    offset: Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: Color(0xFFFFF7ED), // orange-50
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Center(
-                      child: section.icon),
-                  ),
-                  SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              section.title,
-                              style: TextStyle(
-                                color: Color(0xFF1E3A8A), // blue-800
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Row(
-                              children: [
-                                Text(
-                                  'Avg. score:',
-                                  style: TextStyle(
-                                    color: Color(0xFF6B7280), // gray-500
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                SizedBox(width: 4),
-                                Text(
-                                  '${section.avgScore}%',
-                                  style: TextStyle(
-                                    color: Color(0xFF1D4ED8), // blue-700
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          section.subtitle,
-                          style: TextStyle(
-                            color: Color(0xFF6B7280), // gray-500
-                            fontSize: 14,
-                            height: 1.4,
-                          ),
-                        ),
-                        SizedBox(height: 12),
-                        Container(
-                          height: 12,
-                          decoration: BoxDecoration(
-                            color: Color(0xFFE5E7EB), // gray-200
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: FractionallySizedBox(
-                            alignment: Alignment.centerLeft,
-                            widthFactor: section.avgScore / 100,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: Color(0xFFF97316), // orange-500
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                            ),
-                          ),
-                        ),
-                        SizedBox(height: 12),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              '${section.quizzesCompleted} quizzes completed',
-                              style: TextStyle(
-                                color: Color(0xFF6B7280), // gray-500
-                                fontSize: 14,
-                              ),
-                            ),
-                            Row(
-                              children: [
-                                Icon(
-                                  section.isPositive ? Icons.trending_up : Icons.trending_down,
-                                  size: 12,
-                                  color: section.isPositive ? Color(0xFF10B981) : Color(0xFFEF4444), // green-500 or red-500
-                                ),
-                                SizedBox(width: 4),
-                                Text(
-                                  '${section.isPositive ? '+' : '-'}${section.change}%',
-                                  style: TextStyle(
-                                    color: section.isPositive ? Color(0xFF10B981) : Color(0xFFEF4444), // green-500 or red-500
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(width: 8),
-                  Icon(
-                    Icons.chevron_right,
-                    color: Color(0xFF9CA3AF), // gray-400
-                    size: 20,
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  Widget _buildBottomNavigation() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          top: BorderSide(color: Color(0xFFE5E7EB), width: 1), // gray-200
-        ),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 12),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildNavItem(Icons.home, 'Home', 0),
-              _buildNavItem(Icons.bar_chart, 'Dashboard', 1),
-              _buildNavItem(Icons.settings, 'Settings', 2),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildNavItem(IconData icon, String label, int index) {
-    final isSelected = _selectedIndex == index;
-    final color = isSelected ? Color(0xFFF97316) : Color(0xFF9CA3AF); // orange-500 or gray-400
-
-    return GestureDetector(
-      onTap: () => _onItemTapped(index),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            icon,
-            size: 24,
-            color: color,
-          ),
-          SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              color: color,
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
       ),
     );
   }
